@@ -1,6 +1,7 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    # postgres:16-alpine
+    image: postgres@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
     env_file: .env
     ports: ["127.0.0.1:5432:5432"]
     healthcheck:
@@ -9,7 +10,8 @@ services:
       retries: 10
 
   rabbitmq:
-    image: rabbitmq:3-management
+    # rabbitmq:3-management
+    image: rabbitmq@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69
     ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
