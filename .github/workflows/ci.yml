@@ -28,6 +28,11 @@ jobs:
         run: make lint
       - name: Typecheck (ty)
         run: make typecheck
+      - name: Validate compose config and image pinning
+        run: |
+          sh scripts/gen-env.sh
+          docker compose config -q
+          sh scripts/check-pinned-images.sh
 
   unit:
     name: Unit tests
@@ -70,27 +75,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build image
-        run: docker build -t event-processor:latest .
-      - name: Prepare environment
-        run: cp .env.example .env
-      - name: Start stack
-        run: docker compose up -d
-      - name: Wait for services
-        run: |
-          timeout 90 bash -c 'until curl -sf http://localhost:8000/health; do sleep 1; done'
-          timeout 30 bash -c 'until curl -sf http://localhost:9000/__seen; do sleep 1; done'
       - uses: astral-sh/setup-uv@v5
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
       - name: Install dependencies
         run: uv sync --frozen
-      - name: Run e2e tests
-        run: make test-e2e
-      - name: Show logs on failure
-        if: failure()
-        run: docker compose logs
-      - name: Tear down
-        if: always()
-        run: docker compose down -v
+      - name: Full e2e cycle (build, up, wait, test, down)
+        run: make test-e2e-local
