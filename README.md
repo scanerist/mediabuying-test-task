@@ -116,6 +116,26 @@ GitHub Actions (`.github/workflows/ci.yml`) запускается на кажд
 и pull request: lint + typecheck, unit- и integration-тесты с coverage-артефактами,
 затем e2e — сборка Docker-образа и прогон против полного compose-стека.
 
+## Обновление базовых образов
+
+Базовые образы в `Dockerfile` и `docker-compose.yml` закреплены по immutable
+digest; человекочитаемый тег указан в комментарии рядом с каждой ссылкой.
+Порядок обновления:
+
+```bash
+# 1) получить digest нужного тега
+docker buildx imagetools inspect python:3.13-slim-bookworm
+
+# 2) заменить sha256-ссылку и комментарий с тегом в Dockerfile / docker-compose.yml
+
+# 3) проверить сборку и стек
+docker build -t event-processor:latest .
+docker compose up -d && make test-e2e
+```
+
+Обновление digest — обычное изменение через pull request и ревью, вместе
+с зелёным CI.
+
 
 ## Структура
 

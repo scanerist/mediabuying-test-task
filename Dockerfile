@@ -1,6 +1,8 @@
-FROM python:3.13-slim-bookworm AS builder
+# python:3.13-slim-bookworm; обновление digest — см. README «Обновление базовых образов»
+FROM python@sha256:67a1e1f215ccda113cfc024e8639049257e88f273898f595b61476d128d387e8 AS builder
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+# ghcr.io/astral-sh/uv:0.9.2
+COPY --from=ghcr.io/astral-sh/uv@sha256:6dbd7c42a9088083fa79e41431a579196a189bcee3ae68ba904ac2bf77765867 /uv /uvx /bin/
 ENV UV_COMPILE_BYTECODE=1
 ENV UV_LINK_MODE=copy
 ENV UV_PROJECT_ENVIRONMENT=/opt/.venv
@@ -17,7 +19,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
 
-FROM python:3.13-slim-bookworm
+# python:3.13-slim-bookworm
+FROM python@sha256:67a1e1f215ccda113cfc024e8639049257e88f273898f595b61476d128d387e8
 WORKDIR /app
 COPY --from=builder /opt/.venv /opt/.venv
 COPY --from=builder /app /app
