@@ -20,12 +20,17 @@
 
 ## Дальше
 
-- [ ] Усилить e2e: проверять содержимое доставленного payload (clid, payout,
-      spend, валюты), а не только счётчик; убрать фиксированные sleep.
-- [ ] Инжектируемые часы в reconciler вместо прямого `datetime.now`.
-- [ ] Решить судьбу `DeliveryMessage.payment_id` (не читается consumer'ом) и
-      `Outbox.attempts`-порога: алерт есть, автоостановки ретраев нет.
-- [ ] Branch protection: сделать джобы CI обязательными для merge в `master`.
+- [x] Усилить e2e: проверяется содержимое доставленного payload (clid, payout,
+      spend, валюты, timestamps); фиксированные sleep заменены поллингом.
+- [x] Инжектируемые часы в reconciler вместо прямого `datetime.now`.
+- [x] `DeliveryMessage.payment_id` удалён из контракта очереди (consumer его
+      не читал; внешних потребителей у очереди нет).
+- [x] Порог покрытия в CI (`--cov-fail-under=80` на объединённом наборе),
+      CONTRIBUTING, CODE_OF_CONDUCT, `.editorconfig`.
+- [ ] Branch protection: сделать джобы CI обязательными для merge в `master`
+      (делается владельцем в настройках GitHub).
+- [ ] `Outbox.attempts`: алерт есть, автоостановки ретраев нет — осознанно
+      отложено до появления требований к DLQ.
 
 ## За рамками (осознанно)
 
