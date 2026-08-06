@@ -34,8 +34,10 @@ test:
 test-integration:
 	uv run pytest tests/integration -q
 
+COV_MIN = 80
+
 test-all:
-	uv run pytest -q --cov --cov-report=term-missing --cov-report=xml
+	uv run pytest -q --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=$(COV_MIN)
 
 test-e2e:
 	uv run pytest -m e2e -q

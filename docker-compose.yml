@@ -1,3 +1,5 @@
+x-app-image: &app-image event-processor:latest
+
 services:
   postgres:
     # postgres:16-alpine
@@ -5,7 +7,7 @@ services:
     env_file: .env
     ports: ["127.0.0.1:5432:5432"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U event_processor"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
       interval: 3s
       retries: 10
 
@@ -19,7 +21,7 @@ services:
       retries: 10
 
   api:
-    image: event-processor:latest
+    image: *app-image
     command: /start
     env_file: .env
     ports: ["127.0.0.1:8000:8000"]
@@ -30,14 +32,14 @@ services:
       migrate: {condition: service_completed_successfully}
 
   migrate:
-    image: event-processor:latest
+    image: *app-image
     command: /migration
     env_file: .env
     depends_on:
       postgres: {condition: service_healthy}
 
   worker:
-    image: event-processor:latest
+    image: *app-image
     command: /start-worker
     env_file: .env
     restart: on-failure
@@ -47,6 +49,6 @@ services:
       migrate: {condition: service_completed_successfully}
 
   advantage-stub:
-    image: event-processor:latest
+    image: *app-image
     command: uvicorn advantage_stub.main:app --host 0.0.0.0 --port 9000
     ports: ["127.0.0.1:9000:9000"]

@@ -58,12 +58,12 @@ jobs:
           enable-cache: true
       - name: Install dependencies
         run: uv sync --frozen
-      - name: Run integration tests with coverage
-        run: uv run pytest tests/integration -q --cov --cov-report=term-missing --cov-report=xml:coverage-integration.xml
+      - name: Run unit + integration tests with coverage gate
+        run: uv run pytest -q --cov --cov-report=term-missing --cov-report=xml:coverage-full.xml --cov-fail-under=80
       - uses: actions/upload-artifact@v4
         with:
-          name: coverage-integration
-          path: coverage-integration.xml
+          name: coverage-full
+          path: coverage-full.xml
 
   e2e:
     name: E2E (docker compose)
