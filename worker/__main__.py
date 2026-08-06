@@ -6,7 +6,7 @@ from faststream import FastStream
 from faststream.middlewares.acknowledgement.config import AckPolicy
 from faststream.rabbit import RabbitBroker, RabbitQueue
 
-from app.config import get_settings
+from app.config import get_settings, setup_logging
 from app.db.base import get_sessionmaker
 from app.delivery.advantage_client import AdVantageClient
 from app.delivery.consumer import handle_delivery
@@ -93,5 +93,7 @@ async def _start_background() -> None:
 
 
 if __name__ == "__main__":
+    setup_logging()
+    settings.require_secrets("db.password", "advantage.token")
     with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(app.run())
