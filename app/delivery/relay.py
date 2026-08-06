@@ -29,9 +29,7 @@ async def relay_once(session: AsyncSession, publisher: Publisher, batch_size: in
     )
 
     for row in rows:
-        await publisher.publish(
-            DeliveryMessage(outbox_id=row.id, payment_id=row.payment_id, payload=row.payload)
-        )
+        await publisher.publish(DeliveryMessage(outbox_id=row.id, payload=row.payload))
         await session.execute(
             update(Outbox)
             .where(Outbox.id == row.id)

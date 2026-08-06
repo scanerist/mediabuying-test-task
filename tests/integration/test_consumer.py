@@ -42,7 +42,7 @@ async def _seed_published(session) -> int:
 async def test_handle_delivery_success_marks_sent(session):
     oid = await _seed_published(session)
     respx.post("https://adv.test/api/v3/click/").mock(return_value=httpx.Response(200))
-    msg = DeliveryMessage(outbox_id=oid, payment_id=1, payload={"clid": "c1"})
+    msg = DeliveryMessage(outbox_id=oid, payload={"clid": "c1"})
 
     async with AdVantageClient(CFG) as client:
         await handle_delivery(msg, session, client)
@@ -57,7 +57,7 @@ async def test_handle_delivery_success_marks_sent(session):
 async def test_handle_delivery_failure_raises_and_counts(session):
     oid = await _seed_published(session)
     respx.post("https://adv.test/api/v3/click/").mock(return_value=httpx.Response(500))
-    msg = DeliveryMessage(outbox_id=oid, payment_id=1, payload={"clid": "c1"})
+    msg = DeliveryMessage(outbox_id=oid, payload={"clid": "c1"})
 
     with pytest.raises(AdVantageError):
         async with AdVantageClient(CFG) as client:
