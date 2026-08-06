@@ -6,8 +6,9 @@ from advantage_stub.main import app
 async def test_stub_returns_200_and_records():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://t") as c:
-        r = await c.post("/api/v3/click/", json={"clid": "c1"},
-                         headers={"Authorization": "Bearer x"})
+        r = await c.post(
+            "/api/v3/click/", json={"clid": "c1"}, headers={"Authorization": "Bearer x"}
+        )
         assert r.status_code == 200
         seen = await c.get("/__seen")
         assert seen.json()["count"] == 1

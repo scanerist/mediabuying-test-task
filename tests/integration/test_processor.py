@@ -21,9 +21,7 @@ async def test_payment_then_click_creates_one_outbox(session):
     await session.commit()
     assert await _outbox(session) == []
 
-    await process_click(
-        session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR
-    )
+    await process_click(session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR)
     await session.commit()
 
     rows = await _outbox(session)
@@ -35,9 +33,7 @@ async def test_payment_then_click_creates_one_outbox(session):
 
 
 async def test_click_then_payment_creates_one_outbox(session):
-    await process_click(
-        session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR
-    )
+    await process_click(session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR)
     await session.commit()
     await process_payment(session, PaymentIn(clid="c1", payout=5.0, ts=T0), CUR)
     await session.commit()
@@ -57,9 +53,7 @@ async def test_repeated_click_ignored(session):
 
 
 async def test_two_payments_same_clid_two_outbox(session):
-    await process_click(
-        session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR
-    )
+    await process_click(session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR)
     await process_payment(session, PaymentIn(clid="c1", payout=5.0, ts=T0), CUR)
     await process_payment(session, PaymentIn(clid="c1", payout=7.0, ts=T1), CUR)
     await session.commit()
@@ -69,9 +63,7 @@ async def test_two_payments_same_clid_two_outbox(session):
 
 
 async def test_duplicate_payment_ignored(session):
-    await process_click(
-        session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR
-    )
+    await process_click(session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR)
     await process_payment(session, PaymentIn(clid="c1", payout=5.0, ts=T0), CUR)
     await process_payment(session, PaymentIn(clid="c1", payout=5.0, ts=T0), CUR)
     await session.commit()
@@ -84,9 +76,7 @@ async def test_late_click_backfills_multiple_payments(session):
     await session.commit()
     assert await _outbox(session) == []
 
-    await process_click(
-        session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR
-    )
+    await process_click(session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR)
     await session.commit()
 
     rows = await _outbox(session)
@@ -102,9 +92,7 @@ async def test_enqueue_joinable_recovers_unmatched_payment(session):
     await session.execute(
         pg_insert(Click).values(clid="race", ad_id=1, click_spend=2.0, click_ts=T0)
     )
-    await session.execute(
-        pg_insert(Payment).values(clid="race", ts=T0, payout=5.0)
-    )
+    await session.execute(pg_insert(Payment).values(clid="race", ts=T0, payout=5.0))
     await session.commit()
     assert await _outbox(session) == []
 
@@ -119,9 +107,7 @@ async def test_enqueue_joinable_recovers_unmatched_payment(session):
 
 
 async def test_enqueue_joinable_idempotent(session):
-    await process_click(
-        session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR
-    )
+    await process_click(session, ClickIn(clid="c1", ad_id=1, click_spend=2.0, ts=T0), CUR)
     await process_payment(session, PaymentIn(clid="c1", payout=5.0, ts=T0), CUR)
     await session.commit()
 

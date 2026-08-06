@@ -19,8 +19,9 @@ def build_payload(click: Click, payment: Payment, cur: CurrencySettings) -> dict
     ).model_dump(mode="json")
 
 
-async def _enqueue(session: AsyncSession, click: Click, payment: Payment,
-                   cur: CurrencySettings) -> None:
+async def _enqueue(
+    session: AsyncSession, click: Click, payment: Payment, cur: CurrencySettings
+) -> None:
     stmt = (
         insert(Outbox)
         .values(payment_id=payment.id, payload=build_payload(click, payment, cur))
@@ -29,13 +30,14 @@ async def _enqueue(session: AsyncSession, click: Click, payment: Payment,
     await session.execute(stmt)
 
 
-async def process_click(session: AsyncSession, data: ClickIn,
-                        cur: CurrencySettings) -> None:
+async def process_click(session: AsyncSession, data: ClickIn, cur: CurrencySettings) -> None:
     res = await session.execute(
         insert(Click)
         .values(
-            clid=data.clid, ad_id=data.ad_id,
-            click_spend=data.click_spend, click_ts=data.ts,
+            clid=data.clid,
+            ad_id=data.ad_id,
+            click_spend=data.click_spend,
+            click_ts=data.ts,
         )
         .on_conflict_do_nothing(index_elements=["clid"])
         .returning(Click.clid)
@@ -44,19 +46,16 @@ async def process_click(session: AsyncSession, data: ClickIn,
     if inserted is None:
         return
 
-    click = (await session.execute(
-        select(Click).where(Click.clid == data.clid)
-    )).scalar_one()
+    click = (await session.execute(select(Click).where(Click.clid == data.clid))).scalar_one()
 
-    payments = (await session.execute(
-        select(Payment).where(Payment.clid == data.clid)
-    )).scalars().all()
+    payments = (
+        (await session.execute(select(Payment).where(Payment.clid == data.clid))).scalars().all()
+    )
     for p in payments:
         await _enqueue(session, click, p, cur)
 
 
-async def process_payment(session: AsyncSession, data: PaymentIn,
-                          cur: CurrencySettings) -> None:
+async def process_payment(session: AsyncSession, data: PaymentIn, cur: CurrencySettings) -> None:
     res = await session.execute(
         insert(Payment)
         .values(clid=data.clid, ts=data.ts, payout=data.payout)
@@ -67,21 +66,17 @@ async def process_payment(session: AsyncSession, data: PaymentIn,
     if payment_id is None:
         return
 
-    click = (await session.execute(
-        select(Click).where(Click.clid == data.clid)
-    )).scalar_one_or_none()
+    click = (
+        await session.execute(select(Click).where(Click.clid == data.clid))
+    ).scalar_one_or_none()
     if click is None:
         return
 
-    payment = (await session.execute(
-        select(Payment).where(Payment.id == payment_id)
-    )).scalar_one()
+    payment = (await session.execute(select(Payment).where(Payment.id == payment_id))).scalar_one()
     await _enqueue(session, click, payment, cur)
 
 
-async def enqueue_joinable(
-    session: AsyncSession, cur: CurrencySettings, limit: int = 500
-) -> int:
+async def enqueue_joinable(session: AsyncSession, cur: CurrencySettings, limit: int = 500) -> int:
     rows = (
         await session.execute(
             select(Payment, Click)

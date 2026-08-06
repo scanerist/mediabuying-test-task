@@ -9,13 +9,20 @@ from app.delivery.reconciler import reconcile_once
 
 
 async def _seed_published(session, published_at: dt.datetime) -> None:
-    pid = (await session.execute(
-        insert(Payment).values(clid="c1", ts=dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc),
-                               payout=5.0).returning(Payment.id)
-    )).scalar_one()
+    pid = (
+        await session.execute(
+            insert(Payment)
+            .values(clid="c1", ts=dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc), payout=5.0)
+            .returning(Payment.id)
+        )
+    ).scalar_one()
     await session.execute(
-        insert(Outbox).values(payment_id=pid, payload={"clid": "c1"},
-                              status=OutboxStatus.PUBLISHED, published_at=published_at)
+        insert(Outbox).values(
+            payment_id=pid,
+            payload={"clid": "c1"},
+            status=OutboxStatus.PUBLISHED,
+            published_at=published_at,
+        )
     )
     await session.commit()
 

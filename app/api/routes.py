@@ -24,9 +24,7 @@ async def post_click(data: ClickIn, session: AsyncSession = Depends(get_session)
 
 
 @router.post("/payments")
-async def post_payment(
-    data: PaymentIn, session: AsyncSession = Depends(get_session)
-) -> dict:
+async def post_payment(data: PaymentIn, session: AsyncSession = Depends(get_session)) -> dict:
     await process_payment(session, data, get_settings().currency)
     await session.commit()
     return {"status": "ok"}

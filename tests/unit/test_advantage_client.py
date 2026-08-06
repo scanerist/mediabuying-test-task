@@ -12,9 +12,7 @@ PAYLOAD = {"clid": "c1", "payout": 5.0}
 
 @respx.mock
 async def test_send_success_sets_bearer():
-    route = respx.post("https://adv.test/api/v3/click/").mock(
-        return_value=httpx.Response(200)
-    )
+    route = respx.post("https://adv.test/api/v3/click/").mock(return_value=httpx.Response(200))
     async with AdVantageClient(CFG) as client:
         await client.send(PAYLOAD)
     assert route.called
@@ -23,9 +21,7 @@ async def test_send_success_sets_bearer():
 
 @respx.mock
 async def test_send_non_200_raises():
-    respx.post("https://adv.test/api/v3/click/").mock(
-        return_value=httpx.Response(500)
-    )
+    respx.post("https://adv.test/api/v3/click/").mock(return_value=httpx.Response(500))
     async with AdVantageClient(CFG) as client:
         with pytest.raises(AdVantageError):
             await client.send(PAYLOAD)
