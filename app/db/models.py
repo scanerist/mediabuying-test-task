@@ -37,9 +37,7 @@ class Outbox(Base):
     __tablename__ = "outbox"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    payment_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("payments.id"), unique=True
-    )
+    payment_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("payments.id"), unique=True)
     payload: Mapped[dict] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String, default=OutboxStatus.PENDING, index=True)
     attempts: Mapped[int] = mapped_column(BigInteger, default=0)
@@ -48,6 +46,4 @@ class Outbox(Base):
     )
     last_error: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[dt.datetime] = _now_col()
-    sent_at: Mapped[dt.datetime | None] = mapped_column(
-        TIMESTAMP(timezone=True), nullable=True
-    )
+    sent_at: Mapped[dt.datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)

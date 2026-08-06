@@ -18,14 +18,22 @@ CFG = AdVantageSettings(base_url="https://adv.test/api/v3/click/", token=SecretS
 
 
 async def _seed_published(session) -> int:
-    pid = (await session.execute(
-        insert(Payment).values(clid="c1", ts=dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc),
-                               payout=5.0).returning(Payment.id)
-    )).scalar_one()
-    oid = (await session.execute(
-        insert(Outbox).values(payment_id=pid, payload={"clid": "c1", "payout": 5.0},
-                              status=OutboxStatus.PUBLISHED).returning(Outbox.id)
-    )).scalar_one()
+    pid = (
+        await session.execute(
+            insert(Payment)
+            .values(clid="c1", ts=dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc), payout=5.0)
+            .returning(Payment.id)
+        )
+    ).scalar_one()
+    oid = (
+        await session.execute(
+            insert(Outbox)
+            .values(
+                payment_id=pid, payload={"clid": "c1", "payout": 5.0}, status=OutboxStatus.PUBLISHED
+            )
+            .returning(Outbox.id)
+        )
+    ).scalar_one()
     await session.commit()
     return oid
 

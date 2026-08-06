@@ -14,13 +14,19 @@ class Publisher(Protocol):
 
 
 async def relay_once(session: AsyncSession, publisher: Publisher, batch_size: int) -> int:
-    rows = (await session.execute(
-        select(Outbox)
-        .where(Outbox.status == OutboxStatus.PENDING)
-        .order_by(Outbox.id)
-        .limit(batch_size)
-        .with_for_update(skip_locked=True)
-    )).scalars().all()
+    rows = (
+        (
+            await session.execute(
+                select(Outbox)
+                .where(Outbox.status == OutboxStatus.PENDING)
+                .order_by(Outbox.id)
+                .limit(batch_size)
+                .with_for_update(skip_locked=True)
+            )
+        )
+        .scalars()
+        .all()
+    )
 
     for row in rows:
         await publisher.publish(

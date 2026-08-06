@@ -26,7 +26,8 @@ async def test_payment_before_click_delivers_after_click():
         await asyncio.sleep(2)
         assert (await c.get(f"{STUB}/__seen")).json()["count"] == 0
 
-        await c.post(f"{API}/clicks",
-                     json={"clid": "e2e1", "ad_id": 1, "click_spend": 2.0, "ts": ts})
+        await c.post(
+            f"{API}/clicks", json={"clid": "e2e1", "ad_id": 1, "click_spend": 2.0, "ts": ts}
+        )
         count = await _wait_seen(c, target=1)
         assert count >= 1

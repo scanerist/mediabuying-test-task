@@ -68,13 +68,28 @@ docker compose down               # остановить
 docker compose down -v            # + стереть данные Postgres
 ```
 
-## Тесты
+## Проверки и тесты
+
+Все команды обслуживания собраны в `Makefile` (`make help` — полный список):
 
 ```bash
-uv run pytest tests/unit -q          # unit — без Docker
-uv run pytest tests/integration -q   # integration — testcontainers поднимет Postgres (нужен Docker)
-uv run pytest -m e2e                 # e2e — при поднятом `docker compose up -d`
+make install           # зависимости из lockfile (uv sync --frozen)
+make lint              # ruff check + проверка форматирования
+make typecheck         # ty
+make test              # unit — без Docker
+make test-integration  # integration — testcontainers поднимет Postgres (нужен Docker)
+make test-all          # unit + integration с coverage-отчётом
+make test-e2e          # e2e — при поднятом `docker compose up -d`
+make check             # lint + typecheck + unit: быстрый гейт перед push
 ```
+
+Без `make` те же команды доступны напрямую через `uv run ruff|ty|pytest ...`.
+
+### CI
+
+GitHub Actions (`.github/workflows/ci.yml`) запускается на каждый push в `master`
+и pull request: lint + typecheck, unit- и integration-тесты с coverage-артефактами,
+затем e2e — сборка Docker-образа и прогон против полного compose-стека.
 
 
 ## Структура

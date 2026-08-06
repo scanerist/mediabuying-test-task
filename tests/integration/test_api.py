@@ -25,9 +25,7 @@ async def client(session):
 
 async def test_post_click_then_payment_flow(client, session):
     ts = "2026-01-01T00:00:00Z"
-    r1 = await client.post(
-        "/clicks", json={"clid": "c1", "ad_id": 1, "click_spend": 2.0, "ts": ts}
-    )
+    r1 = await client.post("/clicks", json={"clid": "c1", "ad_id": 1, "click_spend": 2.0, "ts": ts})
     assert r1.status_code == 200
     r2 = await client.post("/payments", json={"clid": "c1", "payout": 5.0, "ts": ts})
     assert r2.status_code == 200
