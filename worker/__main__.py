@@ -1,12 +1,14 @@
 import asyncio
 import contextlib
 import logging
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from faststream import FastStream
 from faststream.middlewares.acknowledgement.config import AckPolicy
 from faststream.rabbit import RabbitBroker, RabbitQueue
 
-from app.config import get_settings, setup_logging
+from app.config import Settings, get_settings, setup_logging
 from app.db.base import get_sessionmaker
 from app.delivery.advantage_client import AdVantageClient
 from app.delivery.consumer import handle_delivery
@@ -18,13 +20,6 @@ from app.domain.processor import enqueue_joinable
 
 logger = logging.getLogger("event_processor.worker")
 
-settings = get_settings()
-broker = RabbitBroker(settings.rabbit.url.get_secret_value())
-app = FastStream(broker)
-
-delivery_queue = RabbitQueue(settings.rabbit.delivery_queue, durable=True)
-publisher = broker.publisher(delivery_queue)
-
 _background_tasks: set[asyncio.Task] = set()
 
 
@@ -35,23 +30,18 @@ def _spawn(coro) -> None:
 
 
 class BrokerPublisher:
+    def __init__(self, publisher) -> None:
+        self._publisher = publisher
+
     async def publish(self, message: DeliveryMessage) -> None:
-        await publisher.publish(message)
+        await self._publisher.publish(message)
 
 
-@broker.subscriber(delivery_queue, ack_policy=AckPolicy.REJECT_ON_ERROR)
-async def deliver(message: DeliveryMessage) -> None:
-    async with get_sessionmaker()() as session, AdVantageClient(settings.advantage) as client:
-        await handle_delivery(message, session, client)
-        await session.commit()
-
-
-async def relay_loop() -> None:
-    pub = BrokerPublisher()
+async def relay_loop(settings: Settings, publisher: BrokerPublisher) -> None:
     while True:
         try:
             async with get_sessionmaker()() as session:
-                n = await relay_once(session, pub, settings.worker.relay_batch_size)
+                n = await relay_once(session, publisher, settings.worker.relay_batch_size)
                 await session.commit()
             if n == 0:
                 await asyncio.sleep(settings.worker.relay_poll_interval_seconds)
@@ -60,7 +50,7 @@ async def relay_loop() -> None:
             await asyncio.sleep(settings.worker.relay_poll_interval_seconds)
 
 
-async def reconciler_loop() -> None:
+async def reconciler_loop(settings: Settings) -> None:
     while True:
         try:
             async with get_sessionmaker()() as session:
@@ -74,7 +64,7 @@ async def reconciler_loop() -> None:
         await asyncio.sleep(settings.worker.reconciler_interval_seconds)
 
 
-async def metrics_loop() -> None:
+async def metrics_loop(settings: Settings) -> None:
     while True:
         try:
             async with get_sessionmaker()() as session:
@@ -85,15 +75,45 @@ async def metrics_loop() -> None:
         await asyncio.sleep(settings.worker.metrics_interval_seconds)
 
 
-@app.after_startup
-async def _start_background() -> None:
-    _spawn(relay_loop())
-    _spawn(reconciler_loop())
-    _spawn(metrics_loop())
+@dataclass(frozen=True)
+class WorkerRuntime:
+    """Собранный worker: всё создаётся фабрикой, без глобального состояния."""
+
+    app: FastStream
+    broker: RabbitBroker
+    queue: RabbitQueue
+    deliver: Callable
+
+
+def build_worker(settings: Settings) -> WorkerRuntime:
+    broker = RabbitBroker(settings.rabbit.url.get_secret_value())
+    app = FastStream(broker)
+    queue = RabbitQueue(settings.rabbit.delivery_queue, durable=True)
+    publisher = broker.publisher(queue)
+
+    @broker.subscriber(queue, ack_policy=AckPolicy.REJECT_ON_ERROR)
+    async def deliver(message: DeliveryMessage) -> None:
+        async with get_sessionmaker()() as session, AdVantageClient(settings.advantage) as client:
+            await handle_delivery(message, session, client)
+            await session.commit()
+
+    @app.after_startup
+    async def _start_background() -> None:
+        _spawn(relay_loop(settings, BrokerPublisher(publisher)))
+        _spawn(reconciler_loop(settings))
+        _spawn(metrics_loop(settings))
+
+    return WorkerRuntime(app=app, broker=broker, queue=queue, deliver=deliver)
+
+
+def main() -> None:
+    setup_logging()
+    settings = get_settings()
+    settings.require_secrets("db.password", "advantage.token")
+    runtime = build_worker(settings)
+    with contextlib.suppress(KeyboardInterrupt):
+        asyncio.run(runtime.app.run())
 
 
 if __name__ == "__main__":
-    setup_logging()
-    settings.require_secrets("db.password", "advantage.token")
-    with contextlib.suppress(KeyboardInterrupt):
-        asyncio.run(app.run())
+    main()
