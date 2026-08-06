@@ -1,3 +1,12 @@
+# Event Processor
+
+Приём S2S-кликов и покупок, объединение по `clid` и доставка объединённой
+записи в AdVantage через transactional outbox. Выполнено как тестовое задание
+(исходная постановка — `Тестовое задание PL.pdf`); архитектура и инварианты —
+в [docs/design.md](docs/design.md), ключевые решения — в
+[docs/decisions/](docs/decisions/), план — в [docs/plan.md](docs/plan.md).
+Вход для coding-агентов — [AGENTS.md](AGENTS.md).
+
 ## Стек
 
 Python 3.13 · FastAPI · SQLAlchemy 2.0 (async) + asyncpg · Alembic · PostgreSQL ·
@@ -165,5 +174,10 @@ worker/     entrypoint воркера (relay + FastStream consumer + reconciler 
 advantage_stub/  stub AdVantage для локального прогона/e2e
 alembic/    миграции
 tests/      unit / integration / e2e
-docs/       design.md (спека) + plan.md (план реализации)
+docs/       design.md (архитектура и инварианты), plan.md (план), decisions/ (ADR)
 ```
+
+## Лицензия и контакты
+
+Код — под [MIT](LICENSE). Вопросы — aliyevm28@gmail.com; об уязвимостях —
+приватно, см. [SECURITY.md](SECURITY.md).
