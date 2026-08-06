@@ -27,8 +27,8 @@
       не читал; внешних потребителей у очереди нет).
 - [x] Порог покрытия в CI (`--cov-fail-under=80` на объединённом наборе),
       CONTRIBUTING, CODE_OF_CONDUCT, `.editorconfig`.
-- [ ] Branch protection: сделать джобы CI обязательными для merge в `master`
-      (делается владельцем в настройках GitHub).
+- [x] Branch protection: ruleset на `master` — merge только через PR с зелёными
+      джобами CI (lint+typecheck, unit, integration, e2e).
 - [ ] `Outbox.attempts`: алерт есть, автоостановки ретраев нет — осознанно
       отложено до появления требований к DLQ.
 
