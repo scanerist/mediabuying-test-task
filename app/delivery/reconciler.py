@@ -7,8 +7,19 @@ from app.constants import OutboxStatus
 from app.db.models import Outbox
 
 
-async def reconcile_once(session: AsyncSession, stuck_after_seconds: int) -> int:
-    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=stuck_after_seconds)
+async def reconcile_once(
+    session: AsyncSession,
+    stuck_after_seconds: int,
+    *,
+    now: dt.datetime | None = None,
+) -> int:
+    """Вернуть зависшие PUBLISHED-записи в PENDING.
+
+    `now` инжектируется в тестах для детерминированной проверки порога;
+    в рантайме используется текущее время UTC.
+    """
+    now = now if now is not None else dt.datetime.now(dt.timezone.utc)
+    cutoff = now - dt.timedelta(seconds=stuck_after_seconds)
     res = await session.execute(
         update(Outbox)
         .where(Outbox.status == OutboxStatus.PUBLISHED)
