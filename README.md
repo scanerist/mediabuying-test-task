@@ -14,10 +14,13 @@ ruff + ty.
 Образ собирается отдельно, compose использует готовый образ (без `build:`).
 
 ```bash
-# 1) собрать образ (один раз)
-docker build -t event-processor:latest .                       
+# 1) создать .env (локальные значения; для продакшена задать свои секреты)
+cp .env.example .env
 
-# 2) поднять стек
+# 2) собрать образ (один раз)
+docker build -t event-processor:latest .
+
+# 3) поднять стек
 docker compose up -d
 ```
 
@@ -40,17 +43,39 @@ curl -s localhost:8000/health     # {"status":"ok"}
 | RabbitMQ UI    | http://localhost:15672         | guest / guest                       |
 | postgres       | localhost:5432                 | event_processor / secret            |
 
-## Демо-сценарий )
+Все порты привязаны к `127.0.0.1` — наружу локальный стек ничего не публикует.
+
+## Аутентификация ingestion API
+
+`POST /clicks` и `POST /payments` принимают только подписанные запросы:
+
+- `X-Timestamp` — unix-время отправки (секунды); допустимое отклонение —
+  `EP_API__SIGNATURE_TOLERANCE_SECONDS` (по умолчанию 300);
+- `X-Signature` — `HMAC-SHA256(secret, "{timestamp}.{raw_body}")` в hex,
+  секрет — `EP_API__SIGNING_SECRET`.
+
+Запросы без подписи, с неверной подписью или устаревшим timestamp получают `401`
+и не записываются. `/health` и `/docs` открыты.
+
+## Демо-сценарий
 
 ```bash
+SECRET=local-dev-secret   # значение EP_API__SIGNING_SECRET из .env
+
+sign() {  # sign <json-body> -> печатает заголовки для curl
+  TS=$(date +%s)
+  SIG=$(printf '%s.%s' "$TS" "$1" | openssl dgst -sha256 -hmac "$SECRET" -r | cut -d' ' -f1)
+  echo "-H X-Timestamp:$TS -H X-Signature:$SIG"
+}
+
 # 1) покупка приходит раньше клика — держится, в AdVantage пока ничего
-curl -s -X POST localhost:8000/payments -H 'Content-Type: application/json' \
-  -d '{"clid":"u1","payout":5.0,"ts":"2026-06-03T10:00:00Z"}'
+BODY='{"clid":"u1","payout":5.0,"ts":"2026-06-03T10:00:00Z"}'
+curl -s -X POST localhost:8000/payments -H 'Content-Type: application/json' $(sign "$BODY") -d "$BODY"
 curl -s localhost:9000/__seen     # count: 0
 
 # 2) приходит клик — покупка доливается и уезжает в AdVantage(stub)
-curl -s -X POST localhost:8000/clicks -H 'Content-Type: application/json' \
-  -d '{"clid":"u1","ad_id":1,"click_spend":2.0,"ts":"2026-06-03T10:00:00Z"}'
+BODY='{"clid":"u1","ad_id":1,"click_spend":2.0,"ts":"2026-06-03T10:00:00Z"}'
+curl -s -X POST localhost:8000/clicks -H 'Content-Type: application/json' $(sign "$BODY") -d "$BODY"
 sleep 2
 curl -s localhost:9000/__seen     # count: 1 — объединённая запись с валютами
 ```

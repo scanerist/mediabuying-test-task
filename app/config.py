@@ -19,6 +19,11 @@ class DBSettings(BaseModel):
         )
 
 
+class APISettings(BaseModel):
+    signing_secret: SecretStr = SecretStr("")
+    signature_tolerance_seconds: int = 300
+
+
 class RabbitSettings(BaseModel):
     url: SecretStr = SecretStr("amqp://guest:guest@rabbitmq:5672/")
     delivery_queue: str = "advantage.delivery"
@@ -56,6 +61,7 @@ class Settings(BaseSettings):
     )
 
     db: DBSettings = DBSettings()
+    api: APISettings = APISettings()
     rabbit: RabbitSettings = RabbitSettings()
     advantage: AdVantageSettings = AdVantageSettings()
     currency: CurrencySettings = CurrencySettings()
