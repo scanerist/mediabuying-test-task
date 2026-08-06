@@ -12,7 +12,7 @@ services:
     image: rabbitmq:3-management
     ports: ["5672:5672", "15672:15672"]
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
       interval: 5s
       retries: 10
 
@@ -21,6 +21,7 @@ services:
     command: /start
     env_file: .env
     ports: ["8000:8000"]
+    restart: on-failure
     depends_on:
       postgres: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
@@ -37,6 +38,7 @@ services:
     image: event-processor:latest
     command: /start-worker
     env_file: .env
+    restart: on-failure
     depends_on:
       rabbitmq: {condition: service_healthy}
       postgres: {condition: service_healthy}
