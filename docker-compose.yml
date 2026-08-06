@@ -14,6 +14,7 @@ services:
   rabbitmq:
     # rabbitmq:3-management
     image: rabbitmq@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69
+    # 15672 — management UI, только loopback; для окружений без отладки уберите маппинг
     ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
@@ -48,7 +49,10 @@ services:
       postgres: {condition: service_healthy}
       migrate: {condition: service_completed_successfully}
 
+  # замена AdVantage для локального стека и e2e; поднимается только
+  # с профилем local (COMPOSE_PROFILES=local в .env-шаблоне)
   advantage-stub:
     image: *app-image
+    profiles: ["local"]
     command: uvicorn advantage_stub.main:app --host 0.0.0.0 --port 9000
     ports: ["127.0.0.1:9000:9000"]

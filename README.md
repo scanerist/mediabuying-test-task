@@ -23,8 +23,8 @@ ruff + ty.
 Образ собирается отдельно, compose использует готовый образ (без `build:`).
 
 ```bash
-# 1) создать .env (локальные значения; для продакшена задать свои секреты)
-cp .env.example .env
+# 1) создать .env: секреты генерируются локально (готовых значений в шаблоне нет)
+sh scripts/gen-env.sh
 
 # 2) собрать образ (один раз)
 docker build -t event-processor:latest .
@@ -35,6 +35,9 @@ docker compose up -d
 
 Порядок поднятия: `postgres` + `rabbitmq` (по healthcheck) → `migrate`
 (`alembic upgrade head`, разово) → `api`, `worker`, `advantage-stub`.
+`advantage-stub` — отладочная замена AdVantage: входит в compose-профиль
+`local`, который включён в `.env`-шаблоне (`COMPOSE_PROFILES=local`);
+в окружении с реальным AdVantage просто уберите эту строку из `.env`.
 
 Проверка:
 
@@ -50,7 +53,7 @@ curl -s localhost:8000/health     # {"status":"ok"}
 | api            | http://localhost:8000          | приём кликов/покупок (`/docs` — Swagger) |
 | advantage-stub | http://localhost:9000/__seen   | что реально «доставлено» в AdVantage |
 | RabbitMQ UI    | http://localhost:15672         | guest / guest                       |
-| postgres       | localhost:5432                 | event_processor / secret            |
+| postgres       | localhost:5432                 | event_processor / пароль из `.env`  |
 
 Все порты привязаны к `127.0.0.1` — наружу локальный стек ничего не публикует.
 
@@ -89,7 +92,7 @@ curl -s localhost:8000/health     # {"status":"ok"}
 ## Демо-сценарий
 
 ```bash
-SECRET=local-dev-secret   # значение EP_API__SIGNING_SECRET из .env
+SECRET=$(grep '^EP_API__SIGNING_SECRET=' .env | cut -d= -f2-)
 
 sign() {  # sign <json-body> -> печатает заголовки для curl
   TS=$(date +%s)
@@ -134,6 +137,7 @@ make test              # unit — без Docker
 make test-integration  # integration — testcontainers поднимет Postgres (нужен Docker)
 make test-all          # unit + integration с coverage-отчётом
 make test-e2e          # e2e — при поднятом `docker compose up -d`
+make test-e2e-local    # полный e2e-цикл: сборка образа, up, тесты, down -v
 make check             # lint + typecheck + unit: быстрый гейт перед push
 ```
 
