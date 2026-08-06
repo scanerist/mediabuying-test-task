@@ -30,6 +30,11 @@
       CONTRIBUTING, CODE_OF_CONDUCT, `.editorconfig`.
 - [x] Branch protection: ruleset на `master` — merge только через PR с зелёными
       джобами CI (lint+typecheck, unit, integration, e2e).
+- [x] Остатки аудита безопасности и тестов: stub в compose-профиле `local`,
+      секреты генерируются локально (`scripts/gen-env.sh`), CI проверяет
+      compose-конфигурацию и digest-пиннинг, полный локальный e2e-цикл
+      (`make test-e2e-local`) с reset stub'а, worker собирается фабрикой
+      `build_worker(settings)` без глобального состояния.
 - [ ] `Outbox.attempts`: алерт есть, автоостановки ретраев нет — осознанно
       отложено до появления требований к DLQ.
 

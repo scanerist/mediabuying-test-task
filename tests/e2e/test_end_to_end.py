@@ -3,6 +3,7 @@ import datetime as dt
 import json
 import os
 import time
+import uuid
 
 import httpx
 import pytest
@@ -52,14 +53,16 @@ async def _assert_count_stays(client, count: int, seconds: float) -> None:
 
 async def test_payment_before_click_delivers_joined_payload():
     ts = EVENT_TS.isoformat()
+    # уникальный clid на каждый прогон: тест повторяем без пересоздания БД
+    clid = f"e2e-{uuid.uuid4().hex[:12]}"
     async with httpx.AsyncClient(timeout=5.0) as c:
-        r = await _post_signed(c, "/payments", {"clid": "e2e1", "payout": 5.0, "ts": ts})
+        r = await _post_signed(c, "/payments", {"clid": clid, "payout": 5.0, "ts": ts})
         assert r.status_code == 200
         # платёж без клика держится: за окно нескольких relay-циклов доставки нет
         await _assert_count_stays(c, count=0, seconds=2.0)
 
         r = await _post_signed(
-            c, "/clicks", {"clid": "e2e1", "ad_id": 1, "click_spend": 2.0, "ts": ts}
+            c, "/clicks", {"clid": clid, "ad_id": 1, "click_spend": 2.0, "ts": ts}
         )
         assert r.status_code == 200
 
@@ -67,7 +70,7 @@ async def test_payment_before_click_delivers_joined_payload():
         assert data["count"] == 1
 
         item = data["items"][0]
-        assert item["clid"] == "e2e1"
+        assert item["clid"] == clid
         assert item["payout"] == 5.0
         assert item["click_spend"] == 2.0
         assert item["payout_currency"] == "USD"

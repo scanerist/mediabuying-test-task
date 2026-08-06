@@ -13,3 +13,9 @@ async def click(request: Request) -> dict:
 @app.get("/__seen")
 async def seen() -> dict:
     return {"count": len(_seen), "items": _seen}
+
+
+@app.post("/__reset")
+async def reset() -> dict:
+    _seen.clear()
+    return {"status": "reset"}

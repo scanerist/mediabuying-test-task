@@ -1,4 +1,4 @@
-.PHONY: help install format lint typecheck test test-integration test-e2e test-all check clean
+.PHONY: help install format lint typecheck test test-integration test-e2e test-e2e-local test-all check clean
 
 .DEFAULT_GOAL := help
 
@@ -12,6 +12,7 @@ help:
 	@echo "  test-integration  - integration tests, Docker required (testcontainers)"
 	@echo "  test-all          - unit + integration with coverage report"
 	@echo "  test-e2e          - e2e tests, requires running stack (docker compose up -d)"
+	@echo "  test-e2e-local    - full e2e cycle: build image, up stack, test, down"
 	@echo "  check             - lint + typecheck + unit tests (fast pre-push gate)"
 	@echo "  clean             - remove caches and coverage artifacts"
 
@@ -41,6 +42,9 @@ test-all:
 
 test-e2e:
 	uv run pytest -m e2e -q
+
+test-e2e-local:
+	bash scripts/e2e-local.sh
 
 check: lint typecheck test
 
